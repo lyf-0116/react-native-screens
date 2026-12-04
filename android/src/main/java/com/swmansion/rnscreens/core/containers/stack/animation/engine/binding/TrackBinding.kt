@@ -20,7 +20,17 @@ internal interface TrackBinding {
      */
     fun restore()
 
+    /**
+     * Sets the binding up for a forward play only. A reversed start (a canceled gesture's spring)
+     * and a resume never call this: the target keeps its current progress instead of replaying
+     * the entry values.
+     */
     fun onStart() = Unit
 
+    /**
+     * Freezes the binding at the paused progress. Nothing is detached or reset here, so a resume
+     * or a reversed spring continues exactly where the pause happened; [restore] is reserved for
+     * the finished and canceled paths.
+     */
     fun onPause() = Unit
 }

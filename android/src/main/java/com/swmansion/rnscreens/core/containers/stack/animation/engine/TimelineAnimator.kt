@@ -45,9 +45,12 @@ internal fun createTimelineAnimator(
 
 /**
  * Fans the animator's and the root transition's lifecycle out to the bindings: start and
- * resume add what must be on screen, pause takes it away, and the ends restore the rest
- * values. The transition's end and cancel restore unconditionally: a seeked animator is never
- * started, so a canceled transition delivers no animator callback.
+ * resume leave the targets at whatever progress the animator currently holds, pause keeps that
+ * progress frozen, and the ends restore the rest values. A reversed start (a canceled gesture's
+ * spring) is not an entry: re-running `onStart` there would replay the entry values and flash the
+ * scrim, so only a forward start sets the bindings up. The transition's end and cancel restore
+ * unconditionally: a seeked animator is never started, so a canceled transition delivers no
+ * animator callback.
  */
 private class TimelineAnimatorListener(
     private val bindings: Array<TrackBinding>,
@@ -58,9 +61,13 @@ private class TimelineAnimatorListener(
     override fun onAnimationStart(
         animation: Animator,
         isReverse: Boolean,
-    ) = forEach { it.onStart() }
+    ) {
+        // A reversed start continues from the seeked progress; the bindings must not be reset to
+        // their entry values, otherwise the scrim flashes before the spring scrubs it back.
+        if (!isReverse) forEach { it.onStart() }
+    }
 
-    override fun onAnimationResume(animation: Animator) = forEach { it.onStart() }
+    override fun onAnimationResume(animation: Animator) = Unit
 
     override fun onAnimationPause(animation: Animator) = forEach { it.onPause() }
 
