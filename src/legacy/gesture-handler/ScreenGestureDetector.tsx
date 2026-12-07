@@ -151,10 +151,16 @@ const ScreenGestureDetector = ({
     const animatedRefMock = () => {
       return screenTransitionConfig.value.topScreenId;
     };
-    const screenSize = measure(animatedRefMock as any);
-    if (screenSize == null) {
-      throw new Error('[RNScreens] Failed to measure screen.');
-    }
+    // The screen views might not be known to JS yet (e.g. a freshly pushed
+    // screen missing from `screenTagToNodeWrapperUI`), making the measure
+    // fail. The native transition has already been started at this point,
+    // so it must be cancelled - otherwise the native side waits for
+    // `finishTransition` forever and the whole stack becomes unresponsive.
+    const screenSize =
+      transitionConfig.topScreenId != null &&
+      transitionConfig.belowTopScreenId != null
+        ? measure(animatedRefMock as any)
+        : null;
     if (screenSize == null) {
       canPerformUpdates.value = false;
       RNScreensTurboModule.finishTransition(stackTag.value, true);
