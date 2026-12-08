@@ -6,22 +6,51 @@ interface FreezeWrapperProps {
   children: React.ReactNode;
 }
 
-// This component allows one more render before freezing the screen.
-// Allows activityState to reach the native side and useIsFocused to work correctly.
-function DelayedFreeze({ freeze, children }: FreezeWrapperProps) {
-  // flag used for determining whether freeze should be enabled
-  const [freezeState, setFreezeState] = React.useState(false);
+const STABLE_FREEZE_FRAMES = 2;
+
+function useStableFreeze(freeze: boolean): boolean {
+  const [stableFreeze, setStableFreeze] = React.useState(false);
 
   React.useEffect(() => {
-    const id = setTimeout(() => {
-      setFreezeState(freeze);
-    }, 0);
+    if (!freeze) {
+      setStableFreeze(false);
+      return;
+    }
+
+    let cancelled = false;
+    let frameHandle: ReturnType<typeof requestAnimationFrame> | undefined;
+    let frames = 0;
+
+    const scheduleFrame = () => {
+      frameHandle = requestAnimationFrame(() => {
+        frames += 1;
+        if (frames >= STABLE_FREEZE_FRAMES) {
+          if (!cancelled) {
+            setStableFreeze(true);
+          }
+          return;
+        }
+        scheduleFrame();
+      });
+    };
+
+    scheduleFrame();
+
     return () => {
-      clearTimeout(id);
+      cancelled = true;
+      if (frameHandle !== undefined) {
+        cancelAnimationFrame(frameHandle);
+      }
     };
   }, [freeze]);
 
-  return <Freeze freeze={freeze ? freezeState : false}>{children}</Freeze>;
+  return stableFreeze;
+}
+
+function DelayedFreeze({ freeze, children }: FreezeWrapperProps) {
+  const stableFreeze = useStableFreeze(freeze);
+
+  return <Freeze freeze={freeze && stableFreeze}>{children}</Freeze>;
 }
 
 export default DelayedFreeze;

@@ -25,6 +25,11 @@ import ModalScreenNativeComponent, {
 
 import { usePrevious } from './helpers/usePrevious';
 import {
+  getScreenDisplayValue,
+  resolveScreenActivityState,
+  shouldFreezeScreen,
+} from './helpers/activityState';
+import {
   SHEET_DIMMED_ALWAYS,
   resolveSheetAllowedDetents,
   resolveSheetInitialDetentIndex,
@@ -222,8 +227,11 @@ export const InnerScreen = React.forwardRef<ScreenInstance, ScreenProps>(
         console.warn(
           'It appears that you are using old version of react-navigation library. Please update @react-navigation/bottom-tabs, @react-navigation/stack and @react-navigation/drawer to version 5.10.0 or above to take full advantage of new functionality added to react-native-screens',
         );
-        activityState = active !== 0 ? 2 : 0; // in the new version, we need one of the screens to have value of 2 after the transition
       }
+      activityState = resolveScreenActivityState({
+        activityState,
+        active,
+      });
 
       if (
         isNativeStack &&
@@ -259,9 +267,11 @@ export const InnerScreen = React.forwardRef<ScreenInstance, ScreenProps>(
         setRef(ref);
       };
 
-      const freeze =
-        freezeOnBlur &&
-        (shouldFreeze !== undefined ? shouldFreeze : activityState === 0);
+      const freeze = shouldFreezeScreen({
+        freezeOnBlur,
+        shouldFreeze,
+        activityState,
+      });
 
       return (
         <DelayedFreeze freeze={freeze}>
@@ -372,12 +382,13 @@ export const InnerScreen = React.forwardRef<ScreenInstance, ScreenProps>(
         ...props
       } = rest;
 
-      if (active !== undefined && activityState === undefined) {
-        activityState = active !== 0 ? 2 : 0;
-      }
+      activityState = resolveScreenActivityState({
+        activityState,
+        active,
+      });
       return (
         <Animated.View
-          style={[style, { display: activityState !== 0 ? 'flex' : 'none' }]}
+          style={[style, { display: getScreenDisplayValue(activityState) }]}
           ref={setRef}
           {...props}
         />

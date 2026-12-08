@@ -5,6 +5,11 @@ import { Animated, View } from 'react-native';
 import React from 'react';
 
 import { screensEnabled } from '../../core';
+import {
+  getScreenDisplayValue,
+  isInactiveScreenActivityState,
+  resolveScreenActivityState,
+} from './helpers/activityState';
 
 export const InnerScreen = View;
 
@@ -13,7 +18,7 @@ export const InnerScreen = View;
 // NOTE: React Server Components do not support class components.
 export class NativeScreen extends React.Component<ScreenProps> {
   render(): React.JSX.Element {
-    let {
+    const {
       active,
       activityState,
       style,
@@ -22,14 +27,18 @@ export class NativeScreen extends React.Component<ScreenProps> {
     } = this.props;
 
     if (enabled) {
-      if (active !== undefined && activityState === undefined) {
-        activityState = active !== 0 ? 2 : 0; // change taken from index.native.tsx
-      }
+      const resolvedActivityState = resolveScreenActivityState({
+        activityState,
+        active,
+      });
       return (
         <View
           // @ts-expect-error: hidden exists on web, but not in React Native
-          hidden={activityState === 0}
-          style={[style, { display: activityState !== 0 ? 'flex' : 'none' }]}
+          hidden={isInactiveScreenActivityState(resolvedActivityState)}
+          style={[
+            style,
+            { display: getScreenDisplayValue(resolvedActivityState) },
+          ]}
           {...rest}
         />
       );
